@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quello che resta, quando tutto cambia · Il viaggio delle copie</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap">
+<style>
+:root{--inchiostro:#17324d;--carta:#eef3f0;--bianco:#fff;--timbro:#b93a2b;--sole:#f2b632}
+*{box-sizing:border-box}
+body{margin:0;background:var(--carta);color:var(--inchiostro);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+header{background:var(--inchiostro);color:var(--bianco);padding:28px 20px}
+main,header>div{max-width:640px;margin:auto}
+main{padding:20px 16px 48px}
+h1,h2{font-family:'Young Serif',Georgia,serif;font-weight:400;line-height:1.2}
+h1{font-size:1.9rem;margin:0}
+h2{font-size:1.3rem;margin:32px 0 12px}
+label{display:block;font-weight:700;margin-top:14px}
+input,select,textarea,button{font:inherit;width:100%;padding:12px;margin-top:4px;border:2px solid var(--inchiostro);border-radius:6px;background:var(--bianco);color:var(--inchiostro)}
+button{background:var(--sole);font-weight:700;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--timbro);outline-offset:2px}
+.timbro{display:inline-block;border:3px double var(--timbro);color:var(--timbro);padding:4px 14px;transform:rotate(-3deg);font:1.5rem 'Young Serif',serif;background:var(--bianco)}
+.km{font:2rem 'Young Serif',serif;margin:12px 0}
+#mappa{height:360px;border-radius:8px;border:2px solid var(--inchiostro);z-index:0}
+.pin{background:var(--timbro);color:#fff;border:2px solid #fff;border-radius:20px;display:flex;align-items:center;justify-content:center;font:700 13px sans-serif}
+ol{list-style:none;padding:0 0 0 22px;border-left:3px dashed var(--timbro)}
+li{margin-bottom:22px;overflow-wrap:anywhere}
+li small{display:block}
+blockquote{margin:8px 0 0;background:var(--bianco);padding:10px 14px;border-radius:6px;white-space:pre-wrap}
+.trappola{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Quello che resta, quando tutto cambia</h1>
+  <p>Un libro che viaggia di mano in mano. Segna dove si trova.</p>
+</div></header>
+<main>
+  <p id="demo" hidden><b>Modalità prova:</b> il database non è collegato, i dati sono di esempio e non vengono salvati.</p>
+
+  <form id="cerca">
+    <label for="codice">Codice scritto sull’ultima pagina</label>
+    <input id="codice" placeholder="COPIA-01" required autocapitalize="characters" autocomplete="off">
+    <button>Apri il diario</button>
+  </form>
+  <p id="avviso" role="status"></p>
+
+  <section id="scheda" hidden>
+    <span class="timbro" id="titolo"></span>
+    <p class="km" id="km"></p>
+    <div id="mappa"></div>
+    <h2>Diario di bordo</h2>
+    <ol id="diario"></ol>
+
+    <h2>Hai il libro? Lascia la tua tappa</h2>
+    <form id="tappa">
+      <label for="nome">Nome o nickname</label>
+      <input id="nome" required maxlength="40">
+      <label for="citta">Città</label>
+      <input id="citta" required maxlength="60" placeholder="Es. Milano">
+      <label for="luogo">Luogo esatto</label>
+      <input id="luogo" required maxlength="120" placeholder="Es. Panchina al Parco Sempione">
+      <label for="stato">Che cosa è successo?</label>
+      <select id="stato">
+        <option value="trovato">L’ho appena trovato e lo sto leggendo</option>
+        <option value="lasciato">L’ho appena lasciato in un nuovo posto</option>
+      </select>
+      <label for="messaggio">Un pensiero o una dedica (facoltativo)</label>
+      <textarea id="messaggio" rows="4" maxlength="500"></textarea>
+      <input class="trappola" id="sito" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p><small>Ciò che scrivi è pubblico: niente cognomi, telefoni o indirizzi privati.</small></p>
+      <button id="invia">Salva la tappa</button>
+      <p id="esito" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ===== CONFIGURAZIONE: incolla qui l'indirizzo dell'app web di Google =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbz72z-onxOt4M9lJx6g4Ocsruwpv7saJBpKQw7fw905YMJlIAzu1e9v0WfD0KPIWOSrYA/exec';  // finisce con /exec
+// ==========================================================================
+
+const DEMO = !API_URL;
+const $ = id => document.getElementById(id);
+let codice = '', tappe = [], mappa, livello;
+
+const esempi = [
+  {nome:'L’autore', citta:'Milano', luogo:'Panchina al Parco Sempione', stato:'lasciato', messaggio:'Buon viaggio.', lat:45.4722, lon:9.1746, creato_il:'2027-01-10'},
+  {nome:'Giulia', citta:'Bologna', luogo:'Bar vicino alla stazione', stato:'trovato', messaggio:'', lat:44.4949, lon:11.3426, creato_il:'2027-02-02'}
+];
+
+// Chiamata allo script di Google. Senza intestazioni personalizzate, per evitare blocchi CORS
+async function api(query, dati) {
+  const r = await fetch(API_URL + query, dati ? {method: 'POST', body: JSON.stringify(dati)} : {});
+  const risposta = await r.json();
+  if (risposta.errore) throw new Error(risposta.errore);
+  return risposta;
+}
+
+// Impedisce che il testo scritto dai lettori venga eseguito come HTML
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// Accetta "copia1", "COPIA 01", "copia-01" e restituisce COPIA-01
+function normalizza(v) {
+  const m = v.trim().toUpperCase().match(/^(?:COPIA)?[\s\-_]*(\d{1,3})$/);
+  return m ? 'COPIA-' + m[1].padStart(2, '0') : '';
+}
+
+// Distanza in linea d'aria (formula dell'emisenoverso)
+function distanza(a, b) {
+  const rad = x => x * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+async function apri(valore) {
+  codice = normalizza(valore);
+  $('scheda').hidden = true;
+  if (!codice) return $('avviso').textContent = 'Codice non valido. Scrivilo come COPIA-01.';
+  $('avviso').textContent = 'Apro il diario…';
+  try {
+    if (DEMO) tappe = [...esempi];
+    else tappe = (await api('?codice=' + codice)).tappe;
+  } catch (e) {
+    return $('avviso').textContent = 'Non riesco a caricare il diario. Controlla la connessione e riprova.';
+  }
+  $('avviso').textContent = '';
+  $('codice').value = codice;
+  try { history.replaceState(null, '', '?codice=' + codice); } catch (e) {} // alcune anteprime lo vietano
+  $('scheda').hidden = false;
+  disegna();
+}
+
+function disegna() {
+  $('titolo').textContent = codice;
+  const km = tappe.slice(1).reduce((tot, t, i) => tot + distanza(tappe[i], t), 0);
+  $('km').textContent = `${Math.round(km).toLocaleString('it-IT')} km percorsi`;
+
+  $('diario').innerHTML = tappe.map((t, i) => `<li>
+    <b>${i + 1}. ${esc(t.citta)}</b>, ${esc(t.luogo)}
+    <small>${new Date(t.creato_il).toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'})}, ${esc(t.nome)} ${t.stato === 'trovato' ? 'l’ha trovato' : 'l’ha lasciato'}</small>
+    ${t.messaggio ? `<blockquote>${esc(t.messaggio)}</blockquote>` : ''}</li>`).join('')
+    || '<p>Il viaggio non è ancora iniziato. Scrivi tu la prima tappa.</p>';
+
+  // Se la mappa non si carica, diario e modulo restano utilizzabili
+  if (!window.L) return $('mappa').textContent = 'Mappa non disponibile.';
+  if (!mappa) {
+    mappa = L.map('mappa', {scrollWheelZoom: false});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© OpenStreetMap'
+    }).addTo(mappa);
+    livello = L.layerGroup().addTo(mappa);
+  }
+  livello.clearLayers();
+  mappa.invalidateSize();
+  const punti = tappe.map(t => [t.lat, t.lon]);
+  L.polyline(punti, {color: '#b93a2b', weight: 3, dashArray: '6 8'}).addTo(livello);
+
+  // Più tappe nella stessa città condividono un segnaposto (es. "1·3")
+  const gruppi = {};
+  tappe.forEach((t, i) => (gruppi[`${t.lat},${t.lon}`] ||= {t, n: []}).n.push(i + 1));
+  Object.values(gruppi).forEach(({t, n}) => {
+    const testo = n.length > 3 ? `${n[0]}…${n.at(-1)}` : n.join('·');
+    L.marker([t.lat, t.lon], {
+      icon: L.divIcon({className: 'pin', html: testo, iconSize: [18 + testo.length * 8, 28]})
+    }).bindPopup(esc(t.citta)).addTo(livello);
+  });
+  punti.length ? mappa.fitBounds(punti, {padding: [40, 40], maxZoom: 10})
+               : mappa.setView([42.5, 12.5], 5);
+}
+
+// Da nome della città a coordinate (Nominatim di OpenStreetMap)
+async function geocodifica(citta) {
+  const q = new URLSearchParams({q: citta, countrycodes: 'it', featureType: 'settlement', format: 'jsonv2', limit: 1});
+  const r = await fetch('https://nominatim.openstreetmap.org/search?' + q);
+  const [primo] = await r.json();
+  return primo && {lat: +primo.lat, lon: +primo.lon};
+}
+
+$('cerca').onsubmit = e => { e.preventDefault(); apri($('codice').value); };
+
+$('tappa').onsubmit = async e => {
+  e.preventDefault();
+  if ($('sito').value) return; // campo trappola compilato: è un bot
+  const esito = $('esito'), bottone = $('invia');
+  const t = {codice, stato: $('stato').value};
+  for (const k of ['nome', 'citta', 'luogo', 'messaggio']) t[k] = $(k).value.trim();
+  if (!t.nome || !t.citta || !t.luogo) return esito.textContent = 'Compila nome, città e luogo.';
+  bottone.disabled = true;
+  esito.textContent = 'Salvo…';
+  try {
+    const posizione = await geocodifica(t.citta);
+    if (!posizione) throw new Error('Città non trovata in Italia. Controlla il nome o aggiungi la provincia.');
+    Object.assign(t, posizione);
+    if (DEMO) esempi.push({...t, creato_il: new Date()});
+    else await api('', t);
+    e.target.reset();
+    await apri(codice);
+    esito.textContent = 'Tappa salvata. Grazie, buona lettura!';
+  } catch (err) {
+    esito.textContent = 'Tappa non salvata. ' + err.message;
+  }
+  bottone.disabled = false;
+};
+
+if (DEMO) $('demo').hidden = false;
+const daUrl = new URLSearchParams(location.search).get('codice');
+if (daUrl) { $('codice').value = daUrl; apri(daUrl); }
+</script>
+</body>
+</html>
