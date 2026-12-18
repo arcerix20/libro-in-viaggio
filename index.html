@@ -9,12 +9,13 @@
 <style>
 :root{--inchiostro:#17324d;--carta:#eef3f0;--bianco:#fff;--timbro:#b93a2b;--sole:#f2b632}
 *{box-sizing:border-box}
-body{margin:0;background:var(--carta);color:var(--inchiostro);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
-header{background:var(--inchiostro);color:var(--bianco);padding:28px 20px}
+body{margin:0;background:var(--carta) radial-gradient(#17324d1a 1px,transparent 1px) 0 0/22px 22px;color:var(--inchiostro);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+header{background:var(--inchiostro);color:var(--bianco);padding:72px 20px 40px}
 main,header>div{max-width:640px;margin:auto}
 main{padding:20px 16px 48px}
 h1,h2{font-family:'Young Serif',Georgia,serif;font-weight:400;line-height:1.2}
-h1{font-size:1.9rem;margin:0}
+h1{font-size:clamp(2.8rem,12vw,4rem);line-height:1.05;margin:0 0 12px}
+header p{font-size:1.15rem;margin:0;max-width:30ch}
 h2{font-size:1.3rem;margin:32px 0 12px}
 label{display:block;font-weight:700;margin-top:14px}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;margin-top:4px;border:2px solid var(--inchiostro);border-radius:6px;background:var(--bianco);color:var(--inchiostro)}
@@ -24,7 +25,7 @@ button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--timbro);outline-offset:2px}
 .timbro{display:inline-block;border:3px double var(--timbro);color:var(--timbro);padding:4px 14px;transform:rotate(-3deg);font:1.4rem 'Young Serif',serif;background:var(--bianco)}
 .km{font:2rem 'Young Serif',serif;margin:12px 0}
-#mappa{height:360px;border-radius:8px;border:2px solid var(--inchiostro);z-index:0}
+#mappa,#mappaHome{height:360px;border-radius:8px;border:2px solid var(--inchiostro);z-index:0}
 .pin{background:var(--timbro);color:#fff;border:2px solid #fff;border-radius:20px;display:flex;align-items:center;justify-content:center;font:700 13px sans-serif}
 ol{list-style:none;padding:0 0 0 22px;border-left:3px dashed var(--timbro)}
 li{margin-bottom:22px;overflow-wrap:anywhere}
@@ -43,6 +44,15 @@ ol.passi li{margin-bottom:8px}
 #etichetta td,#etichetta th{border:1px solid #000;height:34px;padding:4px;text-align:left}
 #etichetta section{border:2px dashed #000;padding:16px;margin:0 0 24px;break-inside:avoid;color:#000;background:#fff}
 @media print{body.stampa>*{display:none!important}body.stampa>#etichetta{display:block!important}}
+header{position:relative;overflow:hidden}
+header>div{position:relative}
+header svg{position:absolute;right:-10px;bottom:-6px;width:280px;opacity:.4}
+#cerca,#registra,#passaggio{background:var(--bianco);border-radius:12px;padding:6px 16px 18px;box-shadow:0 2px 0 #17324d22}
+form details{background:var(--carta)}
+#cerca{border-top:5px solid var(--sole)}
+.stats{display:flex;gap:10px;margin-bottom:12px}
+.stats div{flex:1;background:var(--bianco);border-radius:10px;padding:10px;text-align:center;font-size:.9rem}
+.stats b{display:block;font:1.6rem 'Young Serif',serif;color:var(--timbro)}
 details{background:var(--bianco);border-radius:6px;padding:12px;margin-top:24px}
 #qr{margin-top:12px}
 .trappola{position:absolute;left:-9999px}
@@ -53,6 +63,7 @@ details{background:var(--bianco);border-radius:6px;padding:12px;margin-top:24px}
 <header><div>
   <h1>Libri in viaggio</h1>
   <p>Registra un libro, lascialo libero e segui il suo viaggio di mano in mano.</p>
+<svg viewBox="0 0 300 90" aria-hidden="true"><path d="M10 70 C 60 5, 110 95, 160 35 S 240 70, 290 15" fill="none" stroke="#f2b632" stroke-width="3" stroke-dasharray="6 8"/><circle cx="10" cy="70" r="7" fill="#f2b632"/><circle cx="160" cy="35" r="5" fill="#fff"/><circle cx="290" cy="15" r="5" fill="#fff"/></svg>
 </div></header>
 <main>
   <aside id="promo"></aside>
@@ -63,6 +74,13 @@ details{background:var(--bianco);border-radius:6px;padding:12px;margin-top:24px}
     <button>Apri il diario</button>
   </form>
   <p id="avviso" role="status"></p>
+
+<section id="homeMappa" hidden>
+    <h2>Il viaggio di tutti i libri</h2>
+    <div class="stats"><div><b id="sLibri">0</b>libri</div><div><b id="sTappe">0</b>passaggi</div><div><b id="sKm">0</b>km</div></div>
+    <div id="mappaHome"></div>
+    <p><small>Il punto giallo è la partenza, i punti colorati sono i passaggi. Tocca un punto per vedere il libro.</small></p>
+  </section>
 
   <h2>Hai un libro da liberare?</h2>
   <button class="chiaro" id="apriReg" type="button">Registra il tuo libro</button>
@@ -208,6 +226,34 @@ async function apri(valore) {
   disegna();
 }
 
+// Mappa generale in pagina iniziale: un percorso tratteggiato per ogni libro.
+// Se lo script di Google non è aggiornato la sezione resta nascosta
+async function mappaGenerale() {
+  let d;
+  try { d = await api('?mappa=1'); if (!d.libri) return; } catch (e) { return; }
+  if (!window.L) return;
+  $('homeMappa').hidden = false;
+  const m = L.map('mappaHome', {scrollWheelZoom: false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(m);
+  const colori = ['#b93a2b', '#17324d', '#2e8b6a', '#c9791a', '#7a4fa3'];
+  const tutti = []; let km = 0, passi = 0;
+  d.libri.forEach((l, i) => {
+    const p = d.passaggi.filter(x => x.n === i), punti = [l, ...p], c = colori[i % colori.length];
+    L.polyline(punti.map(t => [t.lat, t.lon]), {color: c, weight: 3, dashArray: '6 8'}).addTo(m);
+    punti.forEach((t, j) => {
+      tutti.push([t.lat, t.lon]);
+      L.circleMarker([t.lat, t.lon], {radius: j ? 5 : 8, color: '#fff', weight: 2, fillColor: j ? c : '#f2b632', fillOpacity: 1})
+        .bindPopup(`<b>${esc(l.titolo)}</b><br>${esc(t.citta)}`).addTo(m);
+    });
+    passi += p.length;
+    km += punti.slice(1).reduce((s, t, k) => s + distanza(punti[k], t), 0);
+  });
+  tutti.length ? m.fitBounds(tutti, {padding: [30, 30], maxZoom: 9}) : m.setView([42.5, 12.5], 5);
+  $('sLibri').textContent = d.libri.length;
+  $('sTappe').textContent = passi;
+  $('sKm').textContent = Math.round(km).toLocaleString('it-IT');
+}
+
 // Adesivo di copertina e ultima pagina, visibili solo in stampa
 function etichetta(link) {
   const sito = location.origin + location.pathname;
@@ -333,7 +379,8 @@ $('passaggio').onsubmit = async e => {
   bottone.disabled = false;
 };
 
-promo($('promo'), 'Il romanzo dietro questo progetto', ROMANZO.autore ? 'di ' + esc(ROMANZO.autore) : '');
+promo($('promo'), esc(ROMANZO.titolo), 'Il romanzo dietro questo progetto' + (ROMANZO.autore ? ', di ' + esc(ROMANZO.autore) : '') + '.');
+mappaGenerale();
 const daUrl = new URLSearchParams(location.search).get('codice');
 if (daUrl) { $('codice').value = daUrl; apri(daUrl); }
 </script>
