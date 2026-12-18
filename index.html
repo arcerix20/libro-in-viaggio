@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quello che resta, quando tutto cambia · Il viaggio delle copie</title>
+<title>Libri in viaggio</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap">
 <style>
@@ -19,9 +19,10 @@ h2{font-size:1.3rem;margin:32px 0 12px}
 label{display:block;font-weight:700;margin-top:14px}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;margin-top:4px;border:2px solid var(--inchiostro);border-radius:6px;background:var(--bianco);color:var(--inchiostro)}
 button{background:var(--sole);font-weight:700;cursor:pointer;margin-top:14px}
+button.chiaro{background:var(--bianco)}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--timbro);outline-offset:2px}
-.timbro{display:inline-block;border:3px double var(--timbro);color:var(--timbro);padding:4px 14px;transform:rotate(-3deg);font:1.5rem 'Young Serif',serif;background:var(--bianco)}
+.timbro{display:inline-block;border:3px double var(--timbro);color:var(--timbro);padding:4px 14px;transform:rotate(-3deg);font:1.4rem 'Young Serif',serif;background:var(--bianco)}
 .km{font:2rem 'Young Serif',serif;margin:12px 0}
 #mappa{height:360px;border-radius:8px;border:2px solid var(--inchiostro);z-index:0}
 .pin{background:var(--timbro);color:#fff;border:2px solid #fff;border-radius:20px;display:flex;align-items:center;justify-content:center;font:700 13px sans-serif}
@@ -29,69 +30,122 @@ ol{list-style:none;padding:0 0 0 22px;border-left:3px dashed var(--timbro)}
 li{margin-bottom:22px;overflow-wrap:anywhere}
 li small{display:block}
 blockquote{margin:8px 0 0;background:var(--bianco);padding:10px 14px;border-radius:6px;white-space:pre-wrap}
+aside{background:var(--inchiostro);color:var(--bianco);border-radius:8px;padding:18px;margin:24px 0;display:flex;gap:16px;align-items:flex-start}
+aside img{width:92px;border-radius:4px;flex:none}
+aside h2{margin:0 0 8px;font-size:1.2rem}
+aside p{margin:0 0 10px}
+aside a{display:inline-block;background:var(--sole);color:var(--inchiostro);font-weight:700;padding:8px 14px;border-radius:6px;text-decoration:none;margin:4px 8px 0 0}
+aside a.chiaro{background:var(--bianco)}
+ol.passi,#etichetta ol{border:0;padding-left:22px;list-style:decimal}
+ol.passi li{margin-bottom:8px}
+#etichetta{display:none}
+#etichetta table{border-collapse:collapse;width:100%;margin-top:12px}
+#etichetta td,#etichetta th{border:1px solid #000;height:34px;padding:4px;text-align:left}
+#etichetta section{border:2px dashed #000;padding:16px;margin:0 0 24px;break-inside:avoid;color:#000;background:#fff}
+@media print{body.stampa>*{display:none!important}body.stampa>#etichetta{display:block!important}}
+details{background:var(--bianco);border-radius:6px;padding:12px;margin-top:24px}
+#qr{margin-top:12px}
 .trappola{position:absolute;left:-9999px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div>
-  <h1>Quello che resta, quando tutto cambia</h1>
-  <p>Un libro che viaggia di mano in mano. Segna dove si trova.</p>
+  <h1>Libri in viaggio</h1>
+  <p>Registra un libro, lascialo libero e segui il suo viaggio di mano in mano.</p>
 </div></header>
 <main>
-  <p id="demo" hidden><b>Modalità prova:</b> il database non è collegato, i dati sono di esempio e non vengono salvati.</p>
+  <aside id="promo"></aside>
 
   <form id="cerca">
-    <label for="codice">Codice scritto sull’ultima pagina</label>
-    <input id="codice" placeholder="COPIA-01" required autocapitalize="characters" autocomplete="off">
+    <label for="codice">Hai trovato un libro? Scrivi il suo codice</label>
+    <input id="codice" required autocapitalize="characters" autocomplete="off">
     <button>Apri il diario</button>
   </form>
   <p id="avviso" role="status"></p>
 
+  <h2>Hai un libro da liberare?</h2>
+  <button class="chiaro" id="apriReg" type="button">Registra il tuo libro</button>
+  <form id="registra" hidden>
+    <details open><summary><b>Come funziona, in 5 passi</b></summary>
+      <ol class="passi">
+        <li><b>Registra il libro</b> qui sotto: titolo, un codice tutto suo, il tuo nome e la città di partenza.</li>
+        <li><b>Stampa l’etichetta</b>: ti daremo un adesivo di copertina e un’ultima pagina con QR, codice e diario di bordo. Su carta adesiva viene meglio.</li>
+        <li><b>Incolla e scrivi:</b> attacca l’adesivo in copertina, l’ultima pagina in fondo al libro e scrivi il codice anche a penna, nel caso il QR si rovini.</li>
+        <li><b>Lascialo libero</b> in un posto asciutto e in vista: panchina, treno, bar, casetta dei libri. Nei locali e nelle stazioni chiedi il permesso.</li>
+        <li><b>Segui il viaggio:</b> il sito mostra mappa e chilometri man mano che i lettori segnano i passaggi.</li>
+      </ol>
+      <p><small>Il codice non si può cambiare né cancellare, quindi annotalo. Tutto ciò che scrivi è pubblico: niente cognomi, telefoni o indirizzi privati. Il libro non ha un GPS: la mappa si aggiorna solo se chi lo trova lo segna.</small></p>
+    </details>
+    <label for="r_titolo">Titolo del libro</label>
+    <input id="r_titolo" required maxlength="80">
+    <label for="r_codice">Codice del libro (lo scriverai sul libro)</label>
+    <input id="r_codice" required minlength="4" maxlength="20" autocapitalize="characters" autocomplete="off">
+    <button class="chiaro" id="genera" type="button">Suggeriscimi un codice</button>
+    <label for="r_nome">Il tuo nome o nickname</label>
+    <input id="r_nome" required maxlength="40">
+    <label for="r_citta">Città di partenza</label>
+    <input id="r_citta" required maxlength="60" placeholder="Es. Milano">
+    <label for="r_nota">Un messaggio per chi lo troverà (facoltativo)</label>
+    <textarea id="r_nota" rows="3" maxlength="300"></textarea>
+    <input class="trappola" id="r_sito" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button id="r_invia">Registra il libro</button>
+    <p id="r_esito" role="status"></p>
+  </form>
+
   <section id="scheda" hidden>
-    <span class="timbro" id="titolo"></span>
+    <h2 id="titolo"></h2>
+    <span class="timbro" id="cod"></span>
     <p class="km" id="km"></p>
     <div id="mappa"></div>
     <h2>Diario di bordo</h2>
     <ol id="diario"></ol>
 
-    <h2>Hai il libro? Lascia la tua tappa</h2>
-    <form id="tappa">
-      <label for="nome">Nome o nickname</label>
-      <input id="nome" required maxlength="40">
-      <label for="citta">Città</label>
-      <input id="citta" required maxlength="60" placeholder="Es. Milano">
-      <label for="luogo">Luogo esatto</label>
-      <input id="luogo" required maxlength="120" placeholder="Es. Panchina al Parco Sempione">
-      <label for="stato">Che cosa è successo?</label>
-      <select id="stato">
-        <option value="trovato">L’ho appena trovato e lo sto leggendo</option>
-        <option value="lasciato">L’ho appena lasciato in un nuovo posto</option>
-      </select>
-      <label for="messaggio">Un pensiero o una dedica (facoltativo)</label>
-      <textarea id="messaggio" rows="4" maxlength="500"></textarea>
+    <aside id="promoScheda"></aside>
+
+    <h2>Hai il libro? Segna il tuo passaggio</h2>
+    <form id="passaggio">
+      <label for="citta">Città in cui ti trovi</label>
+      <input id="citta" required maxlength="60" placeholder="Es. Bologna">
+      <label for="trovato">Dove l’hai trovato</label>
+      <input id="trovato" required maxlength="120" placeholder="Es. Panchina al Parco Sempione">
+      <label for="lasciato">Dove lo lascerai (facoltativo)</label>
+      <input id="lasciato" maxlength="120" placeholder="Es. Casetta dei libri di via Roma">
+      <label for="nome">Il tuo nome o nickname (facoltativo)</label>
+      <input id="nome" maxlength="40">
+      <label for="nota">Una nota (facoltativa)</label>
+      <textarea id="nota" rows="3" maxlength="500"></textarea>
       <input class="trappola" id="sito" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p><small>Ciò che scrivi è pubblico: niente cognomi, telefoni o indirizzi privati.</small></p>
-      <button id="invia">Salva la tappa</button>
+      <button id="invia">Salva il passaggio</button>
       <p id="esito" role="status"></p>
     </form>
+    <details><summary><b>Stampa etichetta e QR di questo libro</b></summary><button id="stampa" type="button">Stampa adesivo e ultima pagina</button><div id="qr"></div><p><small id="link"></small></p></details>
   </section>
 </main>
+<div id="etichetta"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-// ===== CONFIGURAZIONE: incolla qui l'indirizzo dell'app web di Google =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbz72z-onxOt4M9lJx6g4Ocsruwpv7saJBpKQw7fw905YMJlIAzu1e9v0WfD0KPIWOSrYA/exec';  // finisce con /exec
-// ==========================================================================
+// ===== CONFIGURAZIONE: indirizzo dell'app web di Google (finisce con /exec) =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbz72z-onxOt4M9lJx6g4Ocsruwpv7saJBpKQw7fw905YMJlIAzu1e9v0WfD0KPIWOSrYA/exec';
+// ================================================================================
 
-const DEMO = !API_URL;
+// ===== IL TUO ROMANZO: compila i campi, quelli lasciati vuoti non vengono mostrati =====
+const ROMANZO = {
+  titolo: 'Quello che resta, quando tutto cambia',
+  autore: '',        // es. 'Mario Rossi'
+  trama: '',         // 2 o 3 frasi che facciano venire voglia di leggerlo
+  acquista: '',      // link alla pagina di acquisto (https://...)
+  estratto: '',      // link a un estratto o al primo capitolo (https://...)
+  instagram: '',     // link al tuo profilo (https://...)
+  copertina: 'copertina.jpg'  // carica l'immagine nello stesso posto di index.html
+};
+// =========================================================================================
+
 const $ = id => document.getElementById(id);
-let codice = '', tappe = [], mappa, livello;
-
-const esempi = [
-  {nome:'L’autore', citta:'Milano', luogo:'Panchina al Parco Sempione', stato:'lasciato', messaggio:'Buon viaggio.', lat:45.4722, lon:9.1746, creato_il:'2027-01-10'},
-  {nome:'Giulia', citta:'Bologna', luogo:'Bar vicino alla stazione', stato:'trovato', messaggio:'', lat:44.4949, lon:11.3426, creato_il:'2027-02-02'}
-];
+let libro = null, passaggi = [], mappa, livello;
 
 // Chiamata allo script di Google. Senza intestazioni personalizzate, per evitare blocchi CORS
 async function api(query, dati) {
@@ -103,11 +157,21 @@ async function api(query, dati) {
 
 // Impedisce che il testo scritto dai lettori venga eseguito come HTML
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const data = d => new Date(d).toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'});
 
-// Accetta "copia1", "COPIA 01", "copia-01" e restituisce COPIA-01
+// Maiuscole automatiche; gli spazi diventano trattini
 function normalizza(v) {
-  const m = v.trim().toUpperCase().match(/^(?:COPIA)?[\s\-_]*(\d{1,3})$/);
-  return m ? 'COPIA-' + m[1].padStart(2, '0') : '';
+  const c = v.trim().toUpperCase().replace(/\s+/g, '-');
+  return /^[A-Z0-9-]{4,20}$/.test(c) ? c : '';
+}
+
+// Riquadro promozionale del romanzo (home e scheda di ogni libro)
+function promo(el, titolo, testo) {
+  const R = ROMANZO, ok = u => /^https:\/\//.test(u || '');
+  const bottoni = [[R.acquista, 'Acquista il romanzo', ''], [R.estratto, 'Leggi un estratto', 'chiaro'], [R.instagram, 'Seguimi su Instagram', 'chiaro']]
+    .filter(([u]) => ok(u)).map(([u, t, c]) => `<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
+  el.innerHTML = `<img src="${esc(R.copertina)}" alt="Copertina di ${esc(R.titolo)}" onerror="this.remove()">
+    <div><h2>${titolo}</h2>${testo ? `<p>${testo}</p>` : ''}${R.trama ? `<p>${esc(R.trama)}</p>` : ''}${bottoni}</div>`;
 }
 
 // Distanza in linea d'aria (formula dell'emisenoverso)
@@ -118,16 +182,24 @@ function distanza(a, b) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+// Da nome della città a coordinate (Nominatim di OpenStreetMap)
+async function geocodifica(citta) {
+  const q = new URLSearchParams({q: citta, countrycodes: 'it', featureType: 'settlement', format: 'jsonv2', limit: 1});
+  const r = await fetch('https://nominatim.openstreetmap.org/search?' + q);
+  const [primo] = await r.json();
+  if (!primo) throw new Error('Città non trovata in Italia. Controlla il nome o aggiungi la provincia.');
+  return {lat: +primo.lat, lon: +primo.lon};
+}
+
 async function apri(valore) {
-  codice = normalizza(valore);
+  const codice = normalizza(valore);
   $('scheda').hidden = true;
-  if (!codice) return $('avviso').textContent = 'Codice non valido. Scrivilo come COPIA-01.';
+  if (!codice) return $('avviso').textContent = 'Codice non valido. Ricopialo come è scritto sul libro.';
   $('avviso').textContent = 'Apro il diario…';
   try {
-    if (DEMO) tappe = [...esempi];
-    else tappe = (await api('?codice=' + codice)).tappe;
+    ({libro, passaggi} = await api('?codice=' + codice));
   } catch (e) {
-    return $('avviso').textContent = 'Non riesco a caricare il diario. Controlla la connessione e riprova.';
+    return $('avviso').textContent = e.message.includes('non esiste') ? e.message : 'Non riesco a caricare il diario. Controlla la connessione e riprova.';
   }
   $('avviso').textContent = '';
   $('codice').value = codice;
@@ -136,24 +208,56 @@ async function apri(valore) {
   disegna();
 }
 
+// Adesivo di copertina e ultima pagina, visibili solo in stampa
+function etichetta(link) {
+  const sito = location.origin + location.pathname;
+  $('etichetta').innerHTML = `<section><h2>NON MI HANNO DIMENTICATO. SONO IN VIAGGIO.</h2>
+    <p>Sono un libro libero: se sono arrivato fino a te, puoi prendermi.<br><b>Leggimi, poi lasciami dove qualcun altro possa trovarmi.</b></p>
+    <p><i>Le istruzioni sono nell’ultima pagina.</i></p></section>
+    <section><h2>Il viaggio continua con te</h2>
+    <ol><li><b>Segnati:</b> inquadra il QR o vai su ${esc(sito)} e scrivi il codice.</li>
+    <li><b>Leggimi</b> con calma, senza scadenze.</li>
+    <li><b>Lasciami andare:</b> panchina, treno, bar, casetta dei libri, in un posto asciutto e in vista.</li></ol>
+    <p>${esc(libro.titolo)}<br>Codice del libro: <b style="font-size:1.4em">${esc(libro.codice)}</b></p><div id="qr2"></div>
+    <table><tr><th>Nome</th><th>Data</th><th>Dove l’ho trovato</th><th>Dove l’ho lasciato</th></tr>${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(6)}</table></section>`;
+  new QRCode($('qr2'), {text: link, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M});
+}
+
 function disegna() {
-  $('titolo').textContent = codice;
+  // Se il libro è una copia del romanzo il messaggio cambia
+  const mio = libro.titolo.toLowerCase().includes('quello che resta');
+  promo($('promoScheda'), mio ? 'Stai leggendo ' + esc(ROMANZO.titolo) : 'Dall’autore di questo sito',
+    mio ? 'Se ti sta piacendo, quando lo finisci lascialo libero: lo leggerà qualcun altro.'
+        : 'Questo progetto è nato per far viaggiare il mio romanzo ' + esc(ROMANZO.titolo) + '.');
+  $('titolo').textContent = libro.titolo;
+  $('cod').textContent = libro.codice;
+  // La partenza è la prima tappa, poi i passaggi
+  const tappe = [libro, ...passaggi];
   const km = tappe.slice(1).reduce((tot, t, i) => tot + distanza(tappe[i], t), 0);
   $('km').textContent = `${Math.round(km).toLocaleString('it-IT')} km percorsi`;
 
-  $('diario').innerHTML = tappe.map((t, i) => `<li>
-    <b>${i + 1}. ${esc(t.citta)}</b>, ${esc(t.luogo)}
-    <small>${new Date(t.creato_il).toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'})}, ${esc(t.nome)} ${t.stato === 'trovato' ? 'l’ha trovato' : 'l’ha lasciato'}</small>
-    ${t.messaggio ? `<blockquote>${esc(t.messaggio)}</blockquote>` : ''}</li>`).join('')
-    || '<p>Il viaggio non è ancora iniziato. Scrivi tu la prima tappa.</p>';
+  $('diario').innerHTML = `<li><b>1. Partenza da ${esc(libro.citta)}</b>
+    <small>${data(libro.creato_il)}, registrato da ${esc(libro.registrato_da)}</small>
+    ${libro.nota ? `<blockquote>${esc(libro.nota)}</blockquote>` : ''}</li>` +
+    passaggi.map((p, i) => `<li><b>${i + 2}. ${esc(p.citta)}</b>
+    <small>${data(p.creato_il)}, ${p.nome ? esc(p.nome) + ' l’ha' : 'è stato'} trovato</small>
+    <small>Trovato: ${esc(p.trovato_a)}</small>
+    ${p.lasciato_a ? `<small>Lo lascerà: ${esc(p.lasciato_a)}</small>` : ''}
+    ${p.nota ? `<blockquote>${esc(p.nota)}</blockquote>` : ''}</li>`).join('');
 
-  // Se la mappa non si carica, diario e modulo restano utilizzabili
+  // QR con il link diretto a questo libro
+  const link = location.origin + location.pathname + '?codice=' + libro.codice;
+  $('qr').innerHTML = '';
+  new QRCode($('qr'), {text: link, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M});
+  $('link').textContent = link;
+
+  etichetta(link);
+
+  // Se la mappa non si carica, diario e moduli restano utilizzabili
   if (!window.L) return $('mappa').textContent = 'Mappa non disponibile.';
   if (!mappa) {
     mappa = L.map('mappa', {scrollWheelZoom: false});
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '© OpenStreetMap'
-    }).addTo(mappa);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(mappa);
     livello = L.layerGroup().addTo(mappa);
   }
   livello.clearLayers();
@@ -166,49 +270,70 @@ function disegna() {
   tappe.forEach((t, i) => (gruppi[`${t.lat},${t.lon}`] ||= {t, n: []}).n.push(i + 1));
   Object.values(gruppi).forEach(({t, n}) => {
     const testo = n.length > 3 ? `${n[0]}…${n.at(-1)}` : n.join('·');
-    L.marker([t.lat, t.lon], {
-      icon: L.divIcon({className: 'pin', html: testo, iconSize: [18 + testo.length * 8, 28]})
-    }).bindPopup(esc(t.citta)).addTo(livello);
+    L.marker([t.lat, t.lon], {icon: L.divIcon({className: 'pin', html: testo, iconSize: [18 + testo.length * 8, 28]})})
+      .bindPopup(esc(t.citta)).addTo(livello);
   });
-  punti.length ? mappa.fitBounds(punti, {padding: [40, 40], maxZoom: 10})
-               : mappa.setView([42.5, 12.5], 5);
+  mappa.fitBounds(punti, {padding: [40, 40], maxZoom: 10});
 }
 
-// Da nome della città a coordinate (Nominatim di OpenStreetMap)
-async function geocodifica(citta) {
-  const q = new URLSearchParams({q: citta, countrycodes: 'it', featureType: 'settlement', format: 'jsonv2', limit: 1});
-  const r = await fetch('https://nominatim.openstreetmap.org/search?' + q);
-  const [primo] = await r.json();
-  return primo && {lat: +primo.lat, lon: +primo.lon};
-}
+$('stampa').onclick = () => { document.body.classList.add('stampa'); window.print(); };
+window.onafterprint = () => document.body.classList.remove('stampa');
 
 $('cerca').onsubmit = e => { e.preventDefault(); apri($('codice').value); };
+$('apriReg').onclick = () => { $('registra').hidden = !$('registra').hidden; };
 
-$('tappa').onsubmit = async e => {
+// Codice suggerito: una parola e quattro caratteri casuali, difficile da indovinare
+$('genera').onclick = () => {
+  const parole = ['LUNA', 'MARE', 'VENTO', 'STRADA', 'NUVOLA', 'FARO', 'SOLE', 'BOSCO'];
+  const car = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const a = crypto.getRandomValues(new Uint8Array(4));
+  $('r_codice').value = parole[a[0] % parole.length] + '-' + [...a].map(n => car[n % car.length]).join('');
+};
+
+// Registrazione di un nuovo libro
+$('registra').onsubmit = async e => {
   e.preventDefault();
-  if ($('sito').value) return; // campo trappola compilato: è un bot
-  const esito = $('esito'), bottone = $('invia');
-  const t = {codice, stato: $('stato').value};
-  for (const k of ['nome', 'citta', 'luogo', 'messaggio']) t[k] = $(k).value.trim();
-  if (!t.nome || !t.citta || !t.luogo) return esito.textContent = 'Compila nome, città e luogo.';
+  if ($('r_sito').value) return; // campo trappola compilato: è un bot
+  const codice = normalizza($('r_codice').value), esito = $('r_esito'), bottone = $('r_invia');
+  if (!codice) return esito.textContent = 'Il codice deve avere da 4 a 20 lettere, numeri o trattini.';
   bottone.disabled = true;
-  esito.textContent = 'Salvo…';
+  esito.textContent = 'Registro il libro…';
   try {
-    const posizione = await geocodifica(t.citta);
-    if (!posizione) throw new Error('Città non trovata in Italia. Controlla il nome o aggiungi la provincia.');
-    Object.assign(t, posizione);
-    if (DEMO) esempi.push({...t, creato_il: new Date()});
-    else await api('', t);
+    const posizione = await geocodifica($('r_citta').value.trim());
+    await api('', {azione: 'registra', codice, titolo: $('r_titolo').value, registrato_da: $('r_nome').value,
+      citta: $('r_citta').value, nota: $('r_nota').value, ...posizione});
     e.target.reset();
+    e.target.hidden = true;
     await apri(codice);
-    esito.textContent = 'Tappa salvata. Grazie, buona lettura!';
+    $('avviso').textContent = 'Libro registrato! Ora scorri in fondo alla pagina e stampa l’adesivo e l’ultima pagina con il QR.';
+    $('qr').closest('details').open = true;
   } catch (err) {
-    esito.textContent = 'Tappa non salvata. ' + err.message;
+    esito.textContent = 'Libro non registrato. ' + err.message;
   }
   bottone.disabled = false;
 };
 
-if (DEMO) $('demo').hidden = false;
+// Nuovo passaggio di chi ha trovato il libro
+$('passaggio').onsubmit = async e => {
+  e.preventDefault();
+  if ($('sito').value) return;
+  const esito = $('esito'), bottone = $('invia');
+  bottone.disabled = true;
+  esito.textContent = 'Salvo…';
+  try {
+    const posizione = await geocodifica($('citta').value.trim());
+    await api('', {azione: 'passaggio', codice: libro.codice, nome: $('nome').value, citta: $('citta').value,
+      trovato_a: $('trovato').value, lasciato_a: $('lasciato').value, nota: $('nota').value, ...posizione});
+    e.target.reset();
+    await apri(libro.codice);
+    $('esito').textContent = 'Passaggio salvato. Grazie, buona lettura!';
+  } catch (err) {
+    esito.textContent = 'Non salvato. ' + err.message;
+  }
+  bottone.disabled = false;
+};
+
+promo($('promo'), 'Il romanzo dietro questo progetto', ROMANZO.autore ? 'di ' + esc(ROMANZO.autore) : '');
 const daUrl = new URLSearchParams(location.search).get('codice');
 if (daUrl) { $('codice').value = daUrl; apri(daUrl); }
 </script>
